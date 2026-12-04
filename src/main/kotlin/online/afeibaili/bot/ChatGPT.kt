@@ -3,7 +3,6 @@ package online.afeibaili.bot
 import net.mamoe.mirai.contact.Contact
 import online.afeibaili.bot.json.Message
 import online.afeibaili.bot.json.RequestBody
-import online.afeibaili.bot.json.ResponseBody
 import online.afeibaili.config
 import java.io.BufferedReader
 import java.io.InputStream
@@ -31,13 +30,21 @@ class ChatGPT : AbstractBot(), Stream, Customizable {
 
     override fun send(message: String, role: String): String {
         synchronized(this) {
-            val responseBody: ResponseBody = sendRequest(requestBody, message, role, url, key)
-            val responseMessage: Message = responseBody.choices[0].message
-            if (responseMessage.content == null) {
-                return "${config.bot.name}不能回答~，服务器过滤了惹！"
+            val sb = StringBuilder()
+            var responseJson = "未知"
+            runCatching {
+                val (json, responseBody) = sendRequest(requestBody, message, role, url, key)
+                responseJson = json
+                val responseMessage: Message = responseBody.choices[0].message
+                if (responseMessage.content == null) {
+                    return "${config.bot.name}不能回答~，服务器过滤了惹！"
+                }
+                requestBody.messages.add(responseMessage)
+                sb.append(responseMessage.content)
+            }.onFailure {
+                error("${it}\n\n响应json: $responseJson")
             }
-            requestBody.messages.add(responseMessage)
-            return markdown.parsingText(responseMessage.content)
+            return markdown.parsingText(sb.toString())
         }
     }
 

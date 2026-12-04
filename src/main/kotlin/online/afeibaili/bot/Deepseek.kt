@@ -3,7 +3,6 @@ package online.afeibaili.bot
 import net.mamoe.mirai.contact.Contact
 import online.afeibaili.bot.json.Message
 import online.afeibaili.bot.json.RequestBody
-import online.afeibaili.bot.json.ResponseBody
 import online.afeibaili.config
 import java.io.BufferedReader
 import java.io.InputStream
@@ -14,7 +13,7 @@ class Deepseek : AbstractBot(), Stream, Customizable {
     override val url: String = "https://api.deepseek.com/v1/chat/completions"
     override val key: String = config.deepseek.key
     override val requestBody: RequestBody =
-        RequestBody("deepseek-v4-flash", FixedSizeQueue<Message>(pollIndex = 1), false)
+        RequestBody("deepseek-flash", FixedSizeQueue<Message>(pollIndex = 1), false)
 
     var isRunning = false
 
@@ -36,15 +35,21 @@ class Deepseek : AbstractBot(), Stream, Customizable {
     override fun send(message: String, role: String): String {
         synchronized(this) {
             val sb = StringBuilder()
-            val responseBody: ResponseBody = sendRequest(requestBody, message, role, url, key)
-            val responseBodyMessage: Message = responseBody.choices[0].message
-            if (responseBodyMessage.reasoningContent != null) {
-                val reasoningContent: String = responseBodyMessage.reasoningContent
-                sb.append("推理内容：\n").append(reasoningContent).append("\n\n")
-                sb.append("正式回答：\n")
+            var responseJson = "未知"
+            runCatching {
+                val (json, responseBody) = sendRequest(requestBody, message, role, url, key)
+                responseJson = json
+                val responseBodyMessage: Message = responseBody.choices[0].message
+                if (responseBodyMessage.reasoningContent != null) {
+                    val reasoningContent: String = responseBodyMessage.reasoningContent
+                    sb.append("推理内容：\n").append(reasoningContent).append("\n\n")
+                    sb.append("正式回答：\n")
+                }
+                requestBody.messages.add(responseBodyMessage)
+                sb.append(responseBodyMessage.content)
+            }.onFailure {
+                error("${it}\n\n响应json: $responseJson")
             }
-            requestBody.messages.add(responseBodyMessage)
-            sb.append(responseBodyMessage.content)
             return markdown.parsingText(sb.toString())
         }
     }

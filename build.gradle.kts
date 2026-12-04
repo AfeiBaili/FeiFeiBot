@@ -7,6 +7,10 @@ plugins {
     id("net.mamoe.mirai-console") version "2.16.0"
 }
 
+mirai {
+    jvmTarget = JavaVersion.VERSION_17
+}
+
 dependencies {
     implementation("org.jsoup:jsoup:1.19.1")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.18.6")

@@ -119,7 +119,7 @@ object Commands {
         "设置等级成功"
     })
 
-    val botCommand = CommandRegistry.registerWithChild(
+    val  botCommand = CommandRegistry.registerWithChild(
         "Bot", "bot", 0, ParamType.NOTHING,
         { p, e ->
             childCommand!!["model"]!!.childCommand!!["current"]!!.action.invoke(this, p, e)

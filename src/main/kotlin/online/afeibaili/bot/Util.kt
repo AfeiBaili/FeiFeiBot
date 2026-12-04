@@ -25,11 +25,13 @@ fun builderRequest(url: String, key: String, message: String): HttpRequest {
         .setHeader("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(message)).build()
 }
 
-fun sendRequest(requestBody: RequestBody, message: String, role: String, url: String, key: String): ResponseBody {
+fun sendRequest(requestBody: RequestBody, message: String, role: String, url: String, key: String)
+        : Pair<String, ResponseBody> {
+
     val requestString: String = messageProcessing(requestBody, message, role)
     val request: HttpRequest = builderRequest(url, key, requestString)
     val response: HttpResponse<String> = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
-    return jsonMapper.readValue(response.body(), ResponseBody::class.java)
+    return response.body() to jsonMapper.readValue(response.body(), ResponseBody::class.java)
 }
 
 fun sendRequestAsStream(

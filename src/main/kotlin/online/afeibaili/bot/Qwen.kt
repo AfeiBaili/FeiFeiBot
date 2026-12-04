@@ -2,7 +2,6 @@ package online.afeibaili.bot
 
 import online.afeibaili.bot.json.Message
 import online.afeibaili.bot.json.RequestBody
-import online.afeibaili.bot.json.ResponseBody
 import online.afeibaili.bot.json.map.QwenGenerateImageResponse
 import online.afeibaili.bot.json.map.QwenImageGenerateImageRequest
 import online.afeibaili.bot.json.map.QwenTextGenerateImageRequest
@@ -48,10 +47,18 @@ class Qwen : AbstractBot(), Customizable {
 
     override fun send(message: String, role: String): String {
         synchronized(this) {
-            val responseBody: ResponseBody = sendRequest(requestBody, message, role, url, key)
-            val responseMessage: Message = responseBody.choices[0].message
-            requestBody.messages.add(responseMessage)
-            return markdown.parsingText(responseMessage.content)
+            val sb = StringBuilder()
+            var responseJson = "未知"
+            runCatching {
+                val (json, responseBody) = sendRequest(requestBody, message, role, url, key)
+                responseJson = json
+                val responseMessage: Message = responseBody.choices[0].message
+                requestBody.messages.add(responseMessage)
+                sb.append(responseMessage.content)
+            }.onFailure {
+                error("${it}\n\n响应json: $responseJson")
+            }
+            return markdown.parsingText(sb.toString())
         }
     }
 

@@ -175,10 +175,7 @@ object MessageManager {
                     contains(config.bot.name) -> {
                         when (currentBot) {
                             is Deepseek -> sendByDeepseek(
-                                contact,
-                                getDeepseekBot(isFriend, id),
-                                event.message,
-                                senderName
+                                contact, getDeepseekBot(isFriend, id), event.message, senderName
                             )
 
                             is ChatGPT -> sendByChatGPT(contact, getChatGPTBot(isFriend, id), event.message, senderName)
@@ -202,7 +199,7 @@ object MessageManager {
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                contact.sendMessage("消息异常：${contact.sendMessage(e.message!!)}")
+                contact.sendMessage("消息解析异常：$e")
             }
         }
     }
