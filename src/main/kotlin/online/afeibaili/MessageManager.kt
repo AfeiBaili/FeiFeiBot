@@ -4,10 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.mamoe.mirai.contact.Contact
-import net.mamoe.mirai.event.events.MemberJoinEvent
-import net.mamoe.mirai.event.events.MemberLeaveEvent
-import net.mamoe.mirai.event.events.MessageEvent
-import net.mamoe.mirai.event.events.NudgeEvent
+import net.mamoe.mirai.event.events.*
 import net.mamoe.mirai.message.data.*
 import online.afeibaili.BotManager.getChatGPTBot
 import online.afeibaili.BotManager.getCurrentBot
@@ -20,6 +17,7 @@ import online.afeibaili.BotManager.isBotAlive
 import online.afeibaili.bot.*
 import online.afeibaili.command.Command
 import online.afeibaili.command.CommandRegistry
+import online.afeibaili.command.alias.CommandAliasManager
 import online.afeibaili.message.KeywordMessageProcesser
 import online.afeibaili.util.Time
 
@@ -31,6 +29,31 @@ object MessageManager {
         val contact: Contact = event.subject
 
         if (message.startsWith(config.setting.commandPrefix)) {
+
+            //// AliasCommand ///////////////////////////
+
+            fun getIdAndNick(e: MessageEvent): Pair<Long, String> {
+                val id = e.sender.id
+                val nick: String = when (e) {
+                    is GroupMessageEvent -> e.subject.members[id]?.nick ?: "未知群友"
+                    is FriendMessageEvent -> e.subject.nick
+                    else -> "未知"
+                }
+
+                return id to nick
+            }
+            val (id, nick) = getIdAndNick(event)
+            val command: String? = CommandAliasManager.getCommand(id, nick)
+            if (command != null) {
+                val msg: String? = commandParsing(event, isCommandAlias = config.setting.commandPrefix + command)
+                if (msg != null && msg.isNotBlank()) {
+                    contact.sendMessage(msg)
+                    return@launch
+                }
+            }
+
+            //// Command ///////////////////////////
+
             val msg: String? = commandParsing(event)
             if (msg != null && msg.isNotBlank()) {
                 contact.sendMessage(msg)
@@ -43,9 +66,16 @@ object MessageManager {
 
     //// Command Parsing ///////////////////////////////////////
 
-    internal suspend fun commandParsing(event: MessageEvent, isFilter: Boolean = false): String? {
-        val message = if (isFilter) event.message.contentToString().removePrefix("@" + config.setting.commandPrefix)
-        else event.message.contentToString().removePrefix(config.setting.commandPrefix)
+    internal suspend fun commandParsing(
+        event: MessageEvent,
+        isFilter: Boolean = false,
+        isCommandAlias: String? = null
+    ): String? {
+        val message = isCommandAlias
+            ?: if (isFilter) event.message.contentToString().removePrefix("@" + config.setting.commandPrefix)
+            else event.message.contentToString().removePrefix(config.setting.commandPrefix)
+
+
         val split: List<String> = message.split("\\s+".toRegex())
         val level: Int? = levelMap[event.sender.id]
         val command: Command? = CommandRegistry.commandCollection[split[0]]

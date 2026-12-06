@@ -13,7 +13,7 @@ import online.afeibaili.logger
  *@version 2025/8/24 11:02
  */
 
-class JsonListLoader<T>() : Loader<List<T>> {
+open class JsonListLoader<T>() : Loader<List<T>> {
     val objectMapper = ObjectMapper()
     override fun load(string: String): List<T> {
         runCatching {

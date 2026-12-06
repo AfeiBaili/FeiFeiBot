@@ -16,6 +16,7 @@ import online.afeibaili.BotManager.getQwenBot
 import online.afeibaili.BotManager.getRobotsOrCreate
 import online.afeibaili.bot.*
 import online.afeibaili.bot.json.ImageResponse
+import online.afeibaili.command.alias.CommandAliasManager
 import online.afeibaili.file.AdminManagerJsonFile
 import online.afeibaili.file.AdminManagerJsonFile.Companion.adminManager
 import online.afeibaili.file.KeyWordDataJsonFile
@@ -49,21 +50,36 @@ object Commands {
     fun kimi(event: MessageEvent) = getKimiBot(getIsFriend(event), getId(event))
     fun robots(event: MessageEvent) = getRobotsOrCreate(getIsFriend(event), getId(event))
 
-    val mune: Command = CommandRegistry.registerWithChild("菜单", "help", 0, ParamType.NOTHING, { _, _ ->
+    fun getIdAndNick(e: MessageEvent): Pair<Long, String> {
+        val id = e.sender.id
+        val nick: String = when (e) {
+            is GroupMessageEvent -> e.subject.members[id]?.nick ?: "未知群友"
+            is FriendMessageEvent -> e.subject.nick
+            else -> "未知"
+        }
+
+        return id to nick
+    }
+
+    val mune: Command = CommandRegistry.registerWithChild("菜单", "help", 0, ParamType.NOTHING, { _, e ->
+        val (id, nick) = getIdAndNick(e)
         buildString {
             cc.forEach { it ->
                 appendLine(it)
             }
             appendLine()
             append("查看详细参数和子命令请使用 看 <命令>")
+            appendLine()
+            val (id, nick) = getIdAndNick(e)
+            append(CommandAliasManager.getCommandAliasAsString(id, nick))
         }
-    }, Command("详细", "detail") { _, _ ->
+    }, Command("详细", "detail") { _, e ->
         buildString {
             cc.forEach { it ->
                 append(it.toDetailString())
             }
         }.removeSuffix("\n").removePrefix("\n")
-    }, Command("平展", "flat") { _, _ ->
+    }, Command("平展", "flat") { _, e ->
         val commandPrefix = config.setting.commandPrefix
 
         fun getChildName(command: Command, prefix: String = ""): String {
@@ -74,6 +90,9 @@ object Commands {
                 return buildString {
                     appendLine(prefix)
                     command.childCommand.forEach { append(getChildName(it, "$prefix ")) }
+                    appendLine()
+                    val (id, nick) = getIdAndNick(e)
+                    append(CommandAliasManager.getCommandAliasAsString(id, nick))
                 }
             }
         }
@@ -119,7 +138,7 @@ object Commands {
         "设置等级成功"
     })
 
-    val  botCommand = CommandRegistry.registerWithChild(
+    val botCommand = CommandRegistry.registerWithChild(
         "Bot", "bot", 0, ParamType.NOTHING,
         { p, e ->
             childCommand!!["model"]!!.childCommand!!["current"]!!.action.invoke(this, p, e)
@@ -688,4 +707,47 @@ object Commands {
             text
         },
     )
+
+    val aiTools: Command = CommandRegistry.register("AI工具", "ai-tools", 0, ParamType.STRING) { p, _ ->
+        val message: String = p.joinToString(" ")
+        "todo: $message"
+    }
+
+    val commandAlias: Command =
+        CommandRegistry.registerWithChild(
+            "命令别名",
+            "command-alias",
+            0,
+            ParamType.NOTHING,
+            { p, e ->
+                val id: Long = e.sender.id
+
+                val nick: String = when (e) {
+                    is GroupMessageEvent -> e.subject.members[id]?.nick ?: "未知群友"
+                    is FriendMessageEvent -> e.subject.nick
+                    else -> "未知"
+                }
+
+                return@registerWithChild CommandAliasManager.getCommandAliasAsString(id, nick)
+            },
+            Command(
+                "创建",
+                "create",
+                paramType = ParamType.Multiple(listOf(ParamType.STRING, ParamType.STRING)),
+                action = { p, e ->
+                    val id: Long = e.sender.id
+                    val alias: String = p.first()
+                    val command: String = p.drop(1).joinToString(" ").removePrefix(config.setting.commandPrefix)
+                    val putCommandAlias: Boolean = CommandAliasManager.putCommandAlias(id, alias, command)
+                    return@Command if (putCommandAlias) "别名[$alias]创建成功"
+                    else "创建失败, 别名已存在"
+                }),
+            Command("删除", "delete", paramType = ParamType.STRING, action = { p, e ->
+                val id: Long = e.sender.id
+                val alias: String = p.first()
+                val bool: Boolean = CommandAliasManager.deleteCommandAlias(id, alias)
+                return@Command if (bool) "删除别名成功: $alias"
+                else "删除别名失败, $alias 别名不存在"
+            })
+        )
 }

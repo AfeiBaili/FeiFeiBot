@@ -14,3 +14,7 @@ fun getJsonPropertyByResource(className: Class<*>, filename: String, property: S
 fun getJsonConfigByName(property: String): String {
     return getJsonPropertyByResource(FeiFeiBot::class.java, "config.json", property)
 }
+
+val runtimeFilePath: String = System.getProperty("user.dir")
+
+val runtimeDataPath = "${runtimeFilePath}/data/feifei"

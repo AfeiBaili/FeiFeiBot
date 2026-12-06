@@ -3,6 +3,7 @@ package online.afeibaili
 import net.mamoe.mirai.console.plugin.jvm.JvmPluginDescription
 import net.mamoe.mirai.console.plugin.jvm.KotlinPlugin
 import online.afeibaili.command.Commands
+import online.afeibaili.command.alias.CommandAliasManager
 import online.afeibaili.file.AdminManagerJsonFile
 import online.afeibaili.file.ConfigFile
 import online.afeibaili.file.KeyWordDataJsonFile
@@ -34,6 +35,7 @@ object FeiFeiBot : KotlinPlugin(
 
     fun loadingModule() {
         loadFile()
+        loadCommandAlias()
         loadCommand()
         loadMinecraft()
         loadTranslation()
@@ -108,5 +110,9 @@ object FeiFeiBot : KotlinPlugin(
 
     fun loadAdminManager() {
         AdminManagerJsonFile.load()
+    }
+
+    fun loadCommandAlias() {
+        CommandAliasManager.load()
     }
 }
