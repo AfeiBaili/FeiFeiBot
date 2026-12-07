@@ -4,7 +4,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.mamoe.mirai.contact.Contact
-import net.mamoe.mirai.event.events.*
+import net.mamoe.mirai.event.events.MemberJoinEvent
+import net.mamoe.mirai.event.events.MemberLeaveEvent
+import net.mamoe.mirai.event.events.MessageEvent
+import net.mamoe.mirai.event.events.NudgeEvent
 import net.mamoe.mirai.message.data.*
 import online.afeibaili.BotManager.getChatGPTBot
 import online.afeibaili.BotManager.getCurrentBot
@@ -32,24 +35,14 @@ object MessageManager {
 
             //// AliasCommand ///////////////////////////
 
-            fun getIdAndNick(e: MessageEvent): Pair<Long, String> {
-                val id = e.sender.id
-                val nick: String = when (e) {
-                    is GroupMessageEvent -> e.subject.members[id]?.nick ?: "未知群友"
-                    is FriendMessageEvent -> e.subject.nick
-                    else -> "未知"
-                }
-
-                return id to nick
-            }
-            val (id, nick) = getIdAndNick(event)
-            val command: String? = CommandAliasManager.getCommand(id, nick)
+            val alias: String = message.removePrefix(config.setting.commandPrefix).trim()
+            val command: String? = CommandAliasManager.getCommand(event.sender.id, alias)
             if (command != null) {
-                val msg: String? = commandParsing(event, isCommandAlias = config.setting.commandPrefix + command)
+                val msg: String? = commandParsing(event, isCommandAlias = command)
                 if (msg != null && msg.isNotBlank()) {
                     contact.sendMessage(msg)
-                    return@launch
                 }
+                return@launch
             }
 
             //// Command ///////////////////////////
@@ -67,13 +60,11 @@ object MessageManager {
     //// Command Parsing ///////////////////////////////////////
 
     internal suspend fun commandParsing(
-        event: MessageEvent,
-        isFilter: Boolean = false,
-        isCommandAlias: String? = null
+        event: MessageEvent, isFilter: Boolean = false, isCommandAlias: String? = null
     ): String? {
-        val message = isCommandAlias
-            ?: if (isFilter) event.message.contentToString().removePrefix("@" + config.setting.commandPrefix)
-            else event.message.contentToString().removePrefix(config.setting.commandPrefix)
+        val message = isCommandAlias ?: if (isFilter) event.message.contentToString()
+            .removePrefix("@" + config.setting.commandPrefix)
+        else event.message.contentToString().removePrefix(config.setting.commandPrefix)
 
 
         val split: List<String> = message.split("\\s+".toRegex())

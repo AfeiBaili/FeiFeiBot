@@ -46,8 +46,7 @@ object CommandAliasManager {
             appendLine("$nick 你的当前的命令别名有")
             for ((alias, command) in commandAlias.commandAliseMap) {
                 val aliseCommand = config.setting.commandPrefix + alias
-                appendLine("$aliseCommand ->")
-                appendLine("\t" + command)
+                appendLine("$aliseCommand -> $command")
             }
         }
     }

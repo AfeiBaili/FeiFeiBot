@@ -70,6 +70,7 @@ object Commands {
             appendLine()
             append("查看详细参数和子命令请使用 看 <命令>")
             appendLine()
+            appendLine()
             val (id, nick) = getIdAndNick(e)
             append(CommandAliasManager.getCommandAliasAsString(id, nick))
         }
@@ -90,9 +91,6 @@ object Commands {
                 return buildString {
                     appendLine(prefix)
                     command.childCommand.forEach { append(getChildName(it, "$prefix ")) }
-                    appendLine()
-                    val (id, nick) = getIdAndNick(e)
-                    append(CommandAliasManager.getCommandAliasAsString(id, nick))
                 }
             }
         }
@@ -101,6 +99,9 @@ object Commands {
             cc.forEach { it ->
                 append(getChildName(it, "$commandPrefix"))
             }
+            appendLine()
+            val (id, nick) = getIdAndNick(e)
+            append(CommandAliasManager.getCommandAliasAsString(id, nick))
         }.removeSuffix("\n")
     })
 
