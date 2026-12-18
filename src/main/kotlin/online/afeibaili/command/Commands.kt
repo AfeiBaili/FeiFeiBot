@@ -1,5 +1,9 @@
 package online.afeibaili.command
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import net.mamoe.mirai.contact.Member
 import net.mamoe.mirai.contact.NormalMember
 import net.mamoe.mirai.event.events.FriendMessageEvent
@@ -29,6 +33,8 @@ import java.time.LocalDateTime
 
 object Commands {
     val cc get() = CommandRegistry.commandCollection
+
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     fun load() {
 
@@ -619,16 +625,31 @@ object Commands {
         { _, _ ->
             "请使用kolors和qwen来生成图片"
         },
-        Command("Kolors", "kolors", 0, ParamType.STRING) { p, e ->
-            val text: String = p.joinToString(" ")
+        Command("Kolors", "kolors", 0, ParamType.Multiple(listOf(ParamType.STRING, ParamType.INT))) { p, e ->
+            val size: Int = runCatching {
+                p.first().toInt()
+            }.getOrElse {
+                return@Command "请输入数量(数量太大可能会丢失部分图片)"
+            }
+
+            if (size in 1..9) return@Command "非法的数量: $size, 请在1..9之间"
+
+            val text: String = p.drop(1).joinToString(" ")
             if (text.isEmpty()) return@Command "未输入描述词"
             val robots: Robots = robots(e)
 
             runCatching {
-                val image: ImageResponse.Image = robots.kolors.send(text).images[0]
-                downloadAndSendImage(image.url, e)
-            }.onFailure { return@Command "无法获取图片，可能是服务器出错" }
-            "已生成图片"
+                repeat(size) {
+                    ioScope.launch {
+                        val image: ImageResponse.Image = robots.kolors.send(text).images[0]
+                        downloadAndSendImage(image.url, e)
+                    }
+                }
+            }.onFailure {
+                it.printStackTrace()
+                return@Command "无法获取图片，可能是服务器出错"
+            }
+            "已发送生成请求"
         },
         Command("千问", "qwen", 1, ParamType.STRING) { p, e ->
             val text: String = p.joinToString(" ")
