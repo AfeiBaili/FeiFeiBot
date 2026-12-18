@@ -1,8 +1,6 @@
 package online.afeibaili
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import net.mamoe.mirai.contact.Contact
 import net.mamoe.mirai.event.events.MemberJoinEvent
 import net.mamoe.mirai.event.events.MemberLeaveEvent
@@ -23,51 +21,68 @@ import online.afeibaili.command.CommandRegistry
 import online.afeibaili.command.alias.CommandAliasManager
 import online.afeibaili.message.KeywordMessageProcesser
 import online.afeibaili.util.Time
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 object MessageManager {
-    val messageScope = CoroutineScope(Dispatchers.Default)
+    class EventContext(val event: MessageEvent) : AbstractCoroutineContextElement(EventContext) {
+        companion object Key : CoroutineContext.Key<EventContext>
+    }
 
-    fun processMessage(event: MessageEvent, isFriend: Boolean = false) = messageScope.launch {
-        val message = event.message.contentToString()
-        val contact: Contact = event.subject
+    val messageScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
-        if (message.startsWith(config.setting.commandPrefix)) {
+    val exceptionHandler = CoroutineExceptionHandler { context, exception ->
+        val eventContext: EventContext = context[EventContext] ?: return@CoroutineExceptionHandler
+        messageScope.launch {
+            exception.printStackTrace()
+            eventContext.event.subject.sendMessage(exception.toString())
+        }
+    }
 
-            //// AliasCommand ///////////////////////////
 
-            val sourceAlias: String = message.removePrefix(config.setting.commandPrefix).trim()
-            val aliasCommand: List<String> = sourceAlias.split("\\s".toRegex())
-            val alias: String = aliasCommand.first()
-            val args: List<String> = aliasCommand.drop(1)
+    fun processMessage(event: MessageEvent, isFriend: Boolean = false) =
+        messageScope.launch(exceptionHandler + EventContext(event)) {
 
-            val command: String? = CommandAliasManager.getCommand(event.sender.id, alias).let { it ->
-                it ?: return@let null
+            val message = event.message.contentToString()
+            val contact: Contact = event.subject
 
-                buildString {
-                    appendLine(it)
-                    args.forEach { appendLine(it) }
+            if (message.startsWith(config.setting.commandPrefix)) {
+
+                //// AliasCommand ///////////////////////////
+
+                val sourceAlias: String = message.removePrefix(config.setting.commandPrefix).trim()
+                val aliasCommand: List<String> = sourceAlias.split("\\s".toRegex())
+                val alias: String = aliasCommand.first()
+                val args: List<String> = aliasCommand.drop(1)
+
+                val command: String? = CommandAliasManager.getCommand(event.sender.id, alias).let { it ->
+                    it ?: return@let null
+
+                    buildString {
+                        appendLine(it)
+                        args.forEach { appendLine(it) }
+                    }
                 }
-            }
 
-            if (command != null) {
-                val msg: String? = commandParsing(event, isCommandAlias = command)
+                if (command != null) {
+                    val msg: String? = commandParsing(event, isCommandAlias = command)
+                    if (msg != null && msg.isNotBlank()) {
+                        contact.sendMessage(msg)
+                    }
+                    return@launch
+                }
+
+                //// Command ///////////////////////////
+
+                val msg: String? = commandParsing(event)
                 if (msg != null && msg.isNotBlank()) {
                     contact.sendMessage(msg)
                 }
-                return@launch
+            } else if (isBotAlive) {
+                KeywordMessageProcesser.process(event)
+                botProcess(event, isFriend)
             }
-
-            //// Command ///////////////////////////
-
-            val msg: String? = commandParsing(event)
-            if (msg != null && msg.isNotBlank()) {
-                contact.sendMessage(msg)
-            }
-        } else if (isBotAlive) {
-            KeywordMessageProcesser.process(event)
-            botProcess(event, isFriend)
         }
-    }
 
     //// Command Parsing ///////////////////////////////////////
 
