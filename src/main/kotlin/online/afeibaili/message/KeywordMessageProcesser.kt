@@ -30,6 +30,7 @@ object KeywordMessageProcesser : MessageProcesser {
         containKey.forEach { keyWord ->
             val longs: MutableSet<Long>? = keywords.words[keyWord]
             if (longs == null) return@forEach
+            if (longs.size == 1 && containKey.size == 1 && longs.contains(event.sender.id)) return
             messageList.add(PlainText("关键词[$keyWord]\n"))
             longs.forEach { long ->
                 if (!members.contains(long)) {

@@ -41,7 +41,7 @@ object FeiFeiBot : KotlinPlugin(
         loadTranslation()
         loadPasswordBreakGame()
         loadEchoCave()
-        loadNetEasy()
+        // loadNetEasy()
         loadOtto()
         loadTerraria()
         loadUpload()

@@ -35,8 +35,20 @@ object MessageManager {
 
             //// AliasCommand ///////////////////////////
 
-            val alias: String = message.removePrefix(config.setting.commandPrefix).trim()
-            val command: String? = CommandAliasManager.getCommand(event.sender.id, alias)
+            val sourceAlias: String = message.removePrefix(config.setting.commandPrefix).trim()
+            val aliasCommand: List<String> = sourceAlias.split("\\s".toRegex())
+            val alias: String = aliasCommand.first()
+            val args: List<String> = aliasCommand.drop(1)
+
+            val command: String? = CommandAliasManager.getCommand(event.sender.id, alias).let { it ->
+                it ?: return@let null
+
+                buildString {
+                    appendLine(it)
+                    args.forEach { appendLine(it) }
+                }
+            }
+
             if (command != null) {
                 val msg: String? = commandParsing(event, isCommandAlias = command)
                 if (msg != null && msg.isNotBlank()) {

@@ -49,12 +49,12 @@ data class KeyWordList(val words: MutableMap<String, MutableSet<Long>>) {
     fun remove(keyWord: String, value: Long): Boolean {
         synchronized(this) {
             val longs: MutableSet<Long>? = words[keyWord]
-            longs?.remove(value)
-            if (longs != null && words.containsKey(keyWord) && words[keyWord]!!.isEmpty()) {
+            val remove: Boolean = longs?.remove(value) ?: return false
+            if (words.containsKey(keyWord) && words[keyWord]!!.isEmpty()) {
                 words.remove(keyWord)
                 return true
             }
-            return false
+            return remove
         }
     }
 

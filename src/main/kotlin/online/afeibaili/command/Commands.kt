@@ -736,6 +736,7 @@ object Commands {
                 "create",
                 paramType = ParamType.Multiple(listOf(ParamType.STRING, ParamType.STRING)),
                 action = { p, e ->
+                    if (p.size < 2) return@Command "请输入别名和命令参数"
                     val id: Long = e.sender.id
                     val alias: String = p.first()
                     val command: String = p.drop(1).joinToString(" ").removePrefix(config.setting.commandPrefix)

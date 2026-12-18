@@ -161,7 +161,7 @@ data class AdminTimer(
                         runCatching {
                             member.modifyAdmin(false)
                         }.getOrElse {
-                            group.sendMessage("权限不足")
+                            group.sendMessage("撤销管理员权限不足")
                             return@launch
                         }
                         val messages: MessageChain = buildMessageChain {
