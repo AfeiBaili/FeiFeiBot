@@ -2,10 +2,16 @@ package online.afeibaili.bot
 
 import Markdown
 import com.fasterxml.jackson.databind.ObjectMapper
+import io.github.kasukusakura.silkcodec.SilkCoder
+import net.mamoe.mirai.contact.AudioSupported
+import net.mamoe.mirai.message.data.OfflineAudio
+import net.mamoe.mirai.utils.ExternalResource.Companion.toExternalResource
 import online.afeibaili.bot.json.Message
 import online.afeibaili.bot.json.RequestBody
 import online.afeibaili.bot.json.ResponseBody
 import online.afeibaili.bot.json.Stream
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URI
 import java.net.http.HttpClient
@@ -19,6 +25,23 @@ val httpClient: HttpClient = HttpClient.newHttpClient()
 val jsonMapper = ObjectMapper()
 
 val markdown = Markdown()
+
+suspend fun sendAudio(request: HttpRequest, audioSupported: AudioSupported) {
+    val response: HttpResponse<ByteArray> = httpClient.send(
+        request,
+        HttpResponse.BodyHandlers.ofByteArray()
+    )
+    val bytes: ByteArray = response.body()
+
+    val silkBytes = ByteArrayOutputStream().use { output ->
+        SilkCoder.encode(ByteArrayInputStream(bytes), output, 24000)
+        output.toByteArray()
+    }
+    silkBytes.toExternalResource().use { resource ->
+        val audio: OfflineAudio = audioSupported.uploadAudio(resource)
+        audioSupported.sendMessage(audio)
+    }
+}
 
 fun builderRequest(url: String, key: String, message: String): HttpRequest {
     return HttpRequest.newBuilder(URI(url)).setHeader("Authorization", "Bearer $key")

@@ -18,6 +18,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test:1.8.10")
     implementation("com.github.oshi:oshi-core:6.8.2")
+    implementation("io.github.kasukusakura:silk-codec:+")
 
     //本地库
     implementation(fileTree("lib"))

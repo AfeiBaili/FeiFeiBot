@@ -730,11 +730,6 @@ object Commands {
         },
     )
 
-    val aiTools: Command = CommandRegistry.register("AI工具", "ai-tools", 0, ParamType.STRING) { p, _ ->
-        val message: String = p.joinToString(" ")
-        "todo: $message"
-    }
-
     val commandAlias: Command =
         CommandRegistry.registerWithChild(
             "命令别名",
