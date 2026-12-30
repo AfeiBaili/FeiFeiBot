@@ -48,7 +48,7 @@ object CommandAliasManager {
                 val aliseCommand = config.setting.commandPrefix + alias
                 appendLine("$aliseCommand -> $command")
             }
-        }
+        }.trim()
     }
 
     /**

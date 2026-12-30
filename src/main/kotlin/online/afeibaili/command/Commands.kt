@@ -6,6 +6,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import net.mamoe.mirai.contact.Member
 import net.mamoe.mirai.contact.NormalMember
+import net.mamoe.mirai.contact.isAdministrator
 import net.mamoe.mirai.event.events.FriendMessageEvent
 import net.mamoe.mirai.event.events.GroupMessageEvent
 import net.mamoe.mirai.event.events.MessageEvent
@@ -549,7 +550,7 @@ object Commands {
                     appendLine("请使用see命令查看详情命令")
                     appendLine("查询定时器：")
                     append(AdminManagerJsonFile.timerListToString())
-                }
+                }.trim()
             }, CommandCollection.create(
                 Command("给予", "give", 0, ParamType.STRING) { p, e ->
                     if (e !is GroupMessageEvent) return@Command "请在群聊中使用"
@@ -569,13 +570,14 @@ object Commands {
                             LocalDateTime.now().plusDays(maxDay)
                         )
                     ) return@Command "当前时间大于${maxDay}天，管理员时间不可超过${maxDay}天"
+                    val member: NormalMember? = e.group.members[e.sender.id]
+                    if (member == null) return@Command "找不到成员${e.sender.id}"
+                    if (member.isAdministrator()) return@Command "当前已是管理员"
                     //是否在白名单
                     val bool: Boolean = adminManager.createAdmin(
                         e.group.id, e.sender.id, localDateTime
                     )
                     if (!bool) return@Command "不在管理员白名单中"
-                    val member: NormalMember? = e.group.members[e.sender.id]
-                    if (member == null) return@Command "找不到成员${e.sender.id}"
                     //成功修改
                     member.modifyAdmin(true)
                     AdminManagerJsonFile.store()
